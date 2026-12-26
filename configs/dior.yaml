@@ -1,0 +1,90 @@
+# The experiment. Paths may use ${VAR:-default}. Override with --set section.key=value.
+synthetic: false
+paths:
+  dior: ${DIOR_ROOT:-data/DIOR}
+  coco_images: ${COCO_IMAGES:-data/coco/val2017}
+  coco_annotations: ${COCO_ANNOTATIONS:-data/coco/annotations/instances_val2017.json}
+  output: ${OUTPUT_DIR:-outputs}
+  cache: ${CACHE_DIR:-outputs/cache}
+model:
+  name: IDEA-Research/grounding-dino-tiny     # "tiny-random" builds the CPU test model
+  revision: a2bb814dd30d776dcf7e30523b00659f4f141c71
+  image_size: 800                             # DIOR images are resized to a square of this side
+  coco_size: [800, 1333]                      # shortest and longest edge, the model's own default
+groupings:
+  1:
+    A: [ship, bridge, harbor, dam]
+    B: [vehicle, airplane, airport, train station]
+  2:
+    A: [tennis court, baseball field, ground track field, basketball court]
+    B: [vehicle, overpass, expressway toll station, expressway service area]
+  3:
+    A: [windmill, storage tank, dam, chimney]
+    B: [ship, overpass, bridge, harbor]
+stages:                                       # [grouping, seed]
+  1: [[1, 0]]
+  2: [[2, 0], [3, 0]]
+  3: [[1, 1]]
+data:
+  split_seed: 0
+  train_per_adapter: 1000
+  val_max: 500
+  test_max: 1000
+  coco_sample: 1000
+  phash_max_distance: 4                       # bits out of 64
+lora:
+  rank: 16
+  joint_rank: 32
+train:
+  steps: 800
+  joint_steps: 1600
+  batch_size: 4                               # global, whatever the number of processes
+  weight_decay: 0.0001
+  warmup_steps: 50
+  grad_clip: 0.1
+  aux_loss: true
+  encoder_loss: true
+  gradient_checkpointing: false
+  checkpoint_minutes: 30
+  length_check_steps: 200
+  length_check_rise: 2.0
+pilot:
+  learning_rates: [0.0001, 0.0003, 0.001]
+  steps: 400
+  grouping: 1
+eval:
+  batch_size: 4
+  top_k: 300                                  # query-class pairs kept per image
+  max_dets: 300                               # per class and image, DIOR
+  coco_max_dets: 100                          # per class and image, COCO convention
+  both_found_iou: 0.5
+  latency_images: 50
+merge:
+  shared_weights: [0.3, 0.5, 0.7, 1.0]
+  ties_density: 0.2
+  dare_drop: 0.5
+  dare_draws: 3
+bootstrap:
+  resamples: 1000
+  seed: 0
+gates:
+  enforce: true
+  mixed_min: 300
+  pair_max_share: 0.6
+  label_check_images: 100
+  coco_ap: 47.4
+  coco_ap_tolerance: 1.0
+  timing_steps: 100
+  memory_limit_gb: 15
+  pilot_min_gain: 10
+metrics:
+  min_denominator: 5
+  redundancy_flag: 0.5
+decision:
+  supported_mean: 0.9
+  supported_min: 0.8
+  coco_loss_max: 2.0
+  not_supported_mean: 0.7
+cache:
+  enabled: false
+  max_gb: 60                                  # stop writing (not reading) beyond this

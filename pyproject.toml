@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mergedet"
+version = "0.1.0"
+description = "Does one merged LoRA adapter keep the detection gains of two specialists?"
+requires-python = ">=3.11"
+
+[project.scripts]
+mergedet = "mergedet.cli:main"
+
+[tool.setuptools]
+packages = ["mergedet"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+timeout = 900
+markers = ["e2e: full run-stage on synthetic data (minutes)"]
+
+[tool.ruff]
+line-length = 110
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
