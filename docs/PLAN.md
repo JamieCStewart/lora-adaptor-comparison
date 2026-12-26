@@ -8,7 +8,7 @@
 - [x] 5. Merging and all arms
 - [x] 6. Evaluation, metrics, bootstrap, freeze lock
 - [x] 7. Report: chart, tables, decision; synthetic output marked
-- [ ] 8. Kaggle notebook, docs/USER_SETUP.md, final self-review
+- [x] 8. Kaggle notebook, docs/USER_SETUP.md, final self-review
 
 # Specification
 

@@ -138,10 +138,15 @@ def test_gate0_reports_and_exports(prep, make_cfg):
     assert read_json(gate0_path(prep.cfg))["passed"]
 
 
-def test_dry_run_writes_nothing(make_cfg, capsys):
+@pytest.mark.parametrize("command", [
+    "prepare", "gate0", "gate1", "pilot", "train", "merge", "freeze", "evaluate --split val", "evaluate --split test", "report",
+    "run-stage 1", "run-stage 2", "run-stage 3"])
+def test_dry_run_writes_nothing(make_cfg, capsys, command):
     cfg = make_cfg()
-    main(["prepare", "--config", "configs/synthetic.yaml", "--dry-run"])
-    assert "would index" in capsys.readouterr().out and not os.path.exists(cfg.paths.output)
+    main([*command.split(), "--config", "configs/synthetic.yaml", "--dry-run"])
+    printed = capsys.readouterr().out
+    assert "[to do]" in printed and str(cfg.paths.output) in printed
+    assert not os.path.exists(cfg.paths.output) and not os.path.exists(cfg.paths.cache)
 
 
 @pytest.mark.skipif("DIOR_SAMPLE" not in os.environ, reason="set DIOR_SAMPLE to a folder with real DIOR files")

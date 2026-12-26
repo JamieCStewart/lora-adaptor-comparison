@@ -116,14 +116,15 @@ def gate1(cfg):
     checkpointing = cfg.train.gradient_checkpointing
     settings = {"data": prep.hash, "model": cfg.model, "top_k": cfg.eval.top_k, "max_dets": cfg.eval.coco_max_dets,
                 "expect": [g.coco_ap, g.coco_ap_tolerance, g.memory_limit_gb], "steps": g.timing_steps,
-                "checkpointing": checkpointing, "cache": cfg.cache.enabled}
+                "checkpointing": checkpointing}
     if gate_done(path, settings):
         return
     model, tokenizer, processor = load_model(cfg)
     model.to(device())
     records = prep.coco()
-    preds = predict(cfg, model, Runner(cfg, model, processor), records, Prompt(prep.coco_classes, tokenizer), kind="coco")
-    del model
+    runner = Runner(cfg, model, processor, use_cache=False)  # 5,000 images read once are not worth caching
+    preds = predict(cfg, model, runner, records, Prompt(prep.coco_classes, tokenizer), kind="coco")
+    del model, runner
     timing = {}
     for name, cached in (("without_cache", False), ("with_cache", True)):
         folder = path.parent / f"timing_{name}{'_checkpointing' if checkpointing else ''}"

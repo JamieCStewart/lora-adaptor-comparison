@@ -169,7 +169,8 @@ def match_arm(cfg, prep, grouping, seed, split, kind, arm, prompt):
 def tune(cfg, grouping, seed):
     """Choose the shared merge weight and each arm's confidence cut-off on the mixed val images."""
     path, prep = tuning_path(cfg, grouping, seed), Prepared(cfg)
-    settings = {"adapters": adapters_hash(cfg, grouping, seed), "data": prep.hash, "eval": cfg.eval, "merge": cfg.merge}
+    settings = {"adapters": adapters_hash(cfg, grouping, seed), "data": prep.hash, "merge": cfg.merge,
+                "top_k": cfg.eval.top_k, "max_dets": cfg.eval.max_dets}
     if completed(path, settings):
         return
 

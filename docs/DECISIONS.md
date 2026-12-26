@@ -59,3 +59,8 @@ Choices the spec left open. Newest milestone last.
 - **gate1 reads all of COCO val2017**, which contains the 1,000-image COCO test sample. It only runs the untouched base model, and nothing is chosen from it.
 - **Latency** is measured on val images with separate LoRA layers, including the adapter switch.
 - **A failed gate stops the run.** `--set gates.enforce=false` overrides this. A failed gate can be repeated with new settings, a passed one cannot.
+
+## Milestone 8
+- **Kaggle uses T4 x2.** The pinned PyTorch 2.16.0 no longer supports the P100 (Pascal).
+- **The time limit is handled outside the code**: the notebook runs `timeout -s TERM 11h`, which makes training save and stop. No extra option was needed.
+- **The full COCO pass in gate1 is never cached**; it would take about 45 GB for images that are read once.
