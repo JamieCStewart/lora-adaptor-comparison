@@ -58,6 +58,12 @@ def adapter_steps(cfg, adapter):
     return cfg.train.joint_steps if adapter == "joint" else cfg.train.steps
 
 
+def train_settings(cfg):
+    """The training settings that can change a result."""
+    skip = ("checkpoint_minutes", "gradient_checkpointing", "length_check_steps", "length_check_rise", "steps", "joint_steps")
+    return {k: v for k, v in cfg.train.items() if k not in skip}
+
+
 # --- sampling ------------------------------------------------------------------------------------
 def batch_indices(n, batch, step, seed):
     """Images of a global step: a new shuffle each epoch. Depends only on the arguments, so resuming is exact."""
@@ -90,8 +96,7 @@ def train_adapter(cfg, folder, grouping, adapter, seed, lr, steps, save_at=(), u
     settings = {
         "data": prep.hash, "model": cfg.model, "lora_rank": adapter_rank(cfg, adapter), "grouping": grouping,
         "adapter": adapter, "names": adapter_names(cfg, grouping, adapter), "seed": seed, "lr": lr, "steps": steps,
-        "train": {k: v for k, v in t.items() if k not in ("checkpoint_minutes", "gradient_checkpointing",
-                                                          "length_check_steps", "length_check_rise", "steps", "joint_steps")},
+        "train": train_settings(cfg),
         "cache": use_cache,
     }
     if completed(folder / "result.json", settings):
@@ -241,6 +246,11 @@ def train_run(cfg, grouping, seed, only=ADAPTERS):
     lr = chosen_lr(cfg)
     for adapter in only:
         steps = adapter_steps(cfg, adapter)
-        # The step the length check compares the last checkpoint with.
-        save_at = (steps - cfg.train.length_check_steps,) if adapter == "A" else ()
+        first = (grouping, seed, adapter) == (cfg.pilot.grouping, 0, "A")
+        # The step that the length check compares the last one with.
+        save_at = (steps - cfg.train.length_check_steps,) if first else ()
         train_adapter(cfg, run_dir(cfg, grouping, seed) / adapter, grouping, adapter, seed, lr, steps, save_at)
+        if first:
+            from mergedet.gates import length_check
+
+            length_check(cfg)

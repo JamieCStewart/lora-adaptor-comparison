@@ -6,8 +6,8 @@
 - [x] 3. Model wrapper, LoRA, class scoring, feature cache
 - [x] 4. Training loop, checkpointing, resume, two-process support
 - [x] 5. Merging and all arms
-- [ ] 6. Evaluation, metrics, bootstrap, freeze lock
-- [ ] 7. Report: chart, tables, decision; synthetic output marked
+- [x] 6. Evaluation, metrics, bootstrap, freeze lock
+- [x] 7. Report: chart, tables, decision; synthetic output marked
 - [ ] 8. Kaggle notebook, docs/USER_SETUP.md, final self-review
 
 # Specification

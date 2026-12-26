@@ -41,3 +41,21 @@ Choices the spec left open. Newest milestone last.
 - **TIES.** Per weight matrix: keep the largest 20% of each specialist's change, take the sign of the weighted sum, average the entries that agree. An entry kept by only one specialist therefore keeps its full strength. Density 0.2 is the paper's default and is not tuned.
 - **DARE.** Drop rate 0.5, rescaled by 1/(1-0.5), then 0.5/0.5. Not tuned. The three draws use fixed seeds, and their metrics are averaged.
 - **Gate 3 compares outputs in double precision.** In single precision, rounding can swap two nearly tied proposals and change those queries although the merge is right.
+
+## Milestones 6 and 7
+- **AP** is our own implementation, because the bootstrap must recompute it thousands of times. It matches pycocotools to 1e-9 on random cases, including crowd regions, and on resampled image sets.
+- **Detections per class and image**: up to 300 on DIOR (images can hold hundreds of ships), 100 on COCO (the convention behind the expected 47.4).
+- **Classes without objects** in an image set or resample are left out of the mean, for all arms alike.
+- **Four-name scoring** runs A's names and B's names in separate passes and pools the results (top 300 per image). On A-only images the pass with B's names is skipped, and the reverse, because no metric reads it.
+- **Eight-name routed** takes A classes from adapter A and B classes from adapter B, both prompted with all eight names.
+- **"Other" test set.** Routed equals base there, as on COCO, because none of its classes belong to A or B.
+- **Interference** is reported on mixed images and on the specialist's own image set. **Redundancy** uses mixed images and the eight-name prompt, and is undefined when the specialist's own gain is under 5 AP50.
+- **Gain kept with four-name prompts** for all arms is reported beside the primary value. Routed uses a shorter prompt in the headline comparison, so this shows how much of the gap is due to the prompt.
+- **Both found** = share of mixed images in which at least one A object and one B object are found (right class, IoU 0.5) above the cut-off. The cut-off is chosen per arm as the best F1 on mixed val images, since merging changes score levels. Core arms only.
+- **Shared merge weight** is the best mean AP50 on mixed val images; the smaller weight wins a tie.
+- **Bootstrap.** Percentile intervals on AP50. Undefined resamples are dropped, and no interval is given if they exceed 5%, because dropping them would bias it. The three image sets are resampled independently. COCO AP change has no interval.
+- **Decision** uses seed 0 of the three groupings and the largest of their COCO losses (AP50:95). Seed 1 is shown, not counted. An undefined grouping makes the decision "undefined".
+- **Freeze** is per run, so stage 1 can be tested before stage 2 is tuned. The manifest is never rewritten. Any later difference blocks test evaluation until `freeze` is run again, which appends the change to `<run>.changes.jsonl`; the report lists it. Predictions made under old settings are refused, not mixed in.
+- **gate1 reads all of COCO val2017**, which contains the 1,000-image COCO test sample. It only runs the untouched base model, and nothing is chosen from it.
+- **Latency** is measured on val images with separate LoRA layers, including the adapter switch.
+- **A failed gate stops the run.** `--set gates.enforce=false` overrides this. A failed gate can be repeated with new settings, a passed one cannot.

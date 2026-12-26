@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["not e2e"]
+        part: ["not e2e", "e2e"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
