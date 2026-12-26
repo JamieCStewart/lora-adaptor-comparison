@@ -26,3 +26,18 @@ Choices the spec left open. Newest milestone last.
 - **Cache.** Stores the Swin feature maps and BERT outputs, about 6.7 MB per 800x800 image. Entries are keyed by a hash of the backbone weights, the image bytes and the preprocessing settings. A miss is also rounded to half precision, so results never depend on whether the cache was warm.
 - **Cache tolerance.** Encoder outputs match within 4 x 2^-11 relative. The decoder reads its 900 proposals in rank order, so rounding can swap two nearly tied proposals and change those two queries. The set of proposals was unchanged in every test image. Keep the same cache setting for all arms of a run (it is part of the settings hash).
 - **Missing weights** stop loading, except names that share storage with a loaded weight. Unused checkpoint entries only warn.
+
+## Milestone 4
+- **Optimizer.** AdamW, weight decay 1e-4, gradient clipping at 0.1 (the original Grounding DINO values), 50 warm-up steps, then a constant rate. A constant rate makes the 400-step pilot comparable with the 800-step runs.
+- **Two processes** do not use DistributedDataParallel. Each process sums its loss over its own boxes, gradients are summed, then divided by the global box count. This gives the one-process gradient even when images hold different numbers of boxes.
+- **Sampling** is a pure function of seed and step, so a resumed run sees the same images. The saved sampler state is checked on resume.
+- **SIGTERM** finishes the current step, saves, and exits with code 143. All processes agree on the step. On Kaggle, start the command with `timeout -s TERM` to stop before the session limit.
+- **LoRA initialisation and image order** depend on the run seed and the adapter (A, B, joint).
+- **Pilot, gate1 timing and the length check** need AP, so they were added with milestone 6.
+
+## Milestone 5
+- **Adapters are never named "A" or "B" inside PEFT (a trap not in the spec).** PEFT 0.22.0 confuses those names with `lora_A`/`lora_B` when loading: it warns, leaves `lora_B` at zero, and the adapter silently does nothing. Internal names are `specialist_a` and `specialist_b`, and every loaded weight is compared with the file.
+- **Half strength** (A at 0.5) uses `add_weighted_adapter` with one adapter. PEFT then switches to "linear", which is exact for a single adapter; gate 3 checks it.
+- **TIES.** Per weight matrix: keep the largest 20% of each specialist's change, take the sign of the weighted sum, average the entries that agree. An entry kept by only one specialist therefore keeps its full strength. Density 0.2 is the paper's default and is not tuned.
+- **DARE.** Drop rate 0.5, rescaled by 1/(1-0.5), then 0.5/0.5. Not tuned. The three draws use fixed seeds, and their metrics are averaged.
+- **Gate 3 compares outputs in double precision.** In single precision, rounding can swap two nearly tied proposals and change those queries although the merge is right.
