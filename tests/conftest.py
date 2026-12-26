@@ -1,3 +1,7 @@
+import os
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")  # the tiny model is fastest on one thread; must precede torch
+
 import pytest
 
 from mergedet.config import load_config

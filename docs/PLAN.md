@@ -3,7 +3,7 @@
 ## Milestones
 - [x] 1. Repo skeleton, config, synthetic data, CI
 - [x] 2. DIOR and COCO loading, splits, near-duplicate removal, gate0
-- [ ] 3. Model wrapper, LoRA, class scoring, feature cache
+- [x] 3. Model wrapper, LoRA, class scoring, feature cache
 - [ ] 4. Training loop, checkpointing, resume, two-process support
 - [ ] 5. Merging and all arms
 - [ ] 6. Evaluation, metrics, bootstrap, freeze lock
