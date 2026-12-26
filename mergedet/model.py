@@ -18,12 +18,13 @@ from transformers.loss.loss_grounding_dino import GroundingDinoHungarianMatcher,
 from transformers.models.grounding_dino.modeling_grounding_dino import build_label_maps, build_text_mask
 
 from mergedet.classes import DIOR_CLASSES
-from mergedet.utils import log
+from mergedet.utils import free_memory, log
 
 
 # --- loading -------------------------------------------------------------------------------------
 def load_model(cfg):
-    """(frozen model in eval mode, tokenizer, image processor)."""
+    """(frozen model in eval mode, tokenizer, image processor). Frees models used before."""
+    free_memory()
     if cfg.model.name == "tiny-random":
         model, tokenizer, processor = tiny_model(), tiny_tokenizer(), GroundingDinoImageProcessor()
     else:

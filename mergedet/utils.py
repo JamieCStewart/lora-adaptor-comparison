@@ -1,4 +1,5 @@
 """Files, provenance, process group and logging."""
+import gc
 import hashlib
 import json
 import logging
@@ -128,3 +129,10 @@ def device():
     if torch.cuda.is_available():
         return torch.device("cuda", torch.cuda.current_device())
     return torch.device("cpu")
+
+
+def free_memory():
+    """Release models that are no longer used. They sit in reference cycles, so `del` alone keeps them on the GPU."""
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()

@@ -107,9 +107,29 @@ def gate_path(cfg, name):
     return Path(cfg.paths.output) / "gates" / f"{name}.json"
 
 
+def _coco_base_ap(cfg, prep):
+    from mergedet.evaluate import predict
+
+    path = gate_path(cfg, "coco_base")
+    settings = {"data": prep.hash, "model": cfg.model, "top_k": cfg.eval.top_k, "max_dets": cfg.eval.coco_max_dets}
+    if not completed(path, settings):
+        model, tokenizer, processor = load_model(cfg)
+        model.to(device())
+        records = prep.coco()
+        runner = Runner(cfg, model, processor, use_cache=False)  # 5,000 images read once are not worth caching
+        preds = predict(cfg, model, runner, records, Prompt(prep.coco_classes, tokenizer), kind="coco")
+
+        def finish():
+            ap = Matches(records, prep.coco_classes, preds, cfg.eval.coco_max_dets).ap()
+            write_json(path, {"ap": float(mean_ap(ap.mean(0))), "ap50": float(mean_ap(ap[0])), "images": len(records),
+                              "synthetic": cfg.synthetic, "settings_hash": sha(settings), "provenance": provenance(cfg)})
+
+        on_main(finish)
+    return read_json(path)
+
+
 def gate1(cfg):
     """Base AP on all of COCO val2017, then training speed and memory with and without the cache."""
-    from mergedet.evaluate import predict
     from mergedet.train import train_adapter
 
     prep, g, path = Prepared(cfg), cfg.gates, gate_path(cfg, "gate1")
@@ -119,12 +139,7 @@ def gate1(cfg):
                 "checkpointing": checkpointing}
     if gate_done(path, settings):
         return
-    model, tokenizer, processor = load_model(cfg)
-    model.to(device())
-    records = prep.coco()
-    runner = Runner(cfg, model, processor, use_cache=False)  # 5,000 images read once are not worth caching
-    preds = predict(cfg, model, runner, records, Prompt(prep.coco_classes, tokenizer), kind="coco")
-    del model, runner
+    base = _coco_base_ap(cfg, prep)  # saved on its own, so that running out of memory below does not lose it
     timing = {}
     for name, cached in (("without_cache", False), ("with_cache", True)):
         folder = path.parent / f"timing_{name}{'_checkpointing' if checkpointing else ''}"
@@ -134,12 +149,11 @@ def gate1(cfg):
         timing[name] = {k: r[k] for k in ("median_step_seconds", "peak_gpu_memory_gb", "prefill_seconds")}
 
     def finish():
-        ap = Matches(records, prep.coco_classes, preds, cfg.eval.coco_max_dets).ap()
-        value = float(mean_ap(ap.mean(0)))
+        value = base["ap"]
         peak = [t["peak_gpu_memory_gb"] for t in timing.values() if t["peak_gpu_memory_gb"] is not None]
         ap_ok, memory_ok = abs(value - g.coco_ap) <= g.coco_ap_tolerance, max(peak, default=0) <= g.memory_limit_gb
-        write_gate(cfg, path, ap_ok and memory_ok, settings, coco_ap=value, coco_ap50=float(mean_ap(ap[0])),
-                   coco_images=len(records), expected_ap=g.coco_ap, ap_passed=ap_ok, memory_passed=memory_ok, timing=timing,
+        write_gate(cfg, path, ap_ok and memory_ok, settings, coco_ap=value, coco_ap50=base["ap50"],
+                   coco_images=base["images"], expected_ap=g.coco_ap, ap_passed=ap_ok, memory_passed=memory_ok, timing=timing,
                    hint=None if memory_ok else "set train.gradient_checkpointing=true")
 
     on_main(finish)
@@ -169,7 +183,7 @@ def pilot(cfg):
     p, folder = cfg.pilot, pilot_path(cfg).parent
     settings = {"data": Prepared(cfg).hash, "pilot": p, "train": train_settings(cfg), "model": cfg.model, "lora": cfg.lora,
                 "min_gain": cfg.gates.pilot_min_gain, "cache": cfg.cache.enabled}
-    if completed(pilot_path(cfg), settings) and gate_done(gate_path(cfg, "gate2"), settings):
+    if gate_done(gate_path(cfg, "gate2"), settings) and completed(pilot_path(cfg), settings):
         return
     paths = {}
     for lr in p.learning_rates:
