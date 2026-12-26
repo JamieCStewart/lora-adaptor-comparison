@@ -1,0 +1,14 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+data/
+outputs/
+*.safetensors
+*.pt
+*.npz
+*.npy
+.env
+kaggle.json
+.ipynb_checkpoints/

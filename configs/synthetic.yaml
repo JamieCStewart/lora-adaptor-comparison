@@ -1,0 +1,33 @@
+# CPU development run: tiny random model, synthetic data. Its numbers mean nothing.
+base: dior.yaml
+synthetic: true
+paths:
+  dior: ${SYNTH_ROOT:-data/synthetic}/DIOR
+  coco_images: ${SYNTH_ROOT:-data/synthetic}/coco/val2017
+  coco_annotations: ${SYNTH_ROOT:-data/synthetic}/coco/annotations/instances_val2017.json
+  output: ${OUTPUT_DIR:-outputs/synthetic}
+  cache: ${CACHE_DIR:-outputs/synthetic/cache}
+model:
+  name: tiny-random
+  revision: none
+  image_size: 128
+  coco_size: [96, 160]
+data:
+  coco_sample: 6
+train:
+  steps: 8
+  joint_steps: 16
+  warmup_steps: 2
+  length_check_steps: 2
+pilot:
+  steps: 4
+eval:
+  latency_images: 3
+bootstrap:
+  resamples: 100
+gates:
+  enforce: false
+  label_check_images: 3
+  timing_steps: 2
+cache:
+  enabled: true
